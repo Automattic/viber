@@ -1,0 +1,244 @@
+/* Vibe Launch — hero prompt widget.
+   Scoped to .vl-* so it never leaks into core block styles.
+   Uses theme.json palette via the --wp--preset--color--* custom properties. */
+
+/* Sticky footer: the page fills the viewport and the footer sits at the
+   bottom, with the main content taking the remaining height. */
+.wp-site-blocks {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+}
+.wp-site-blocks > main {
+	flex: 1 0 auto;
+}
+
+.vl-prompt {
+	--vl-rule: var(--wp--preset--color--rule, #e0e0e0);
+	--vl-muted: var(--wp--preset--color--muted, #757575);
+	--vl-ink: var(--wp--preset--color--contrast, #1e1e1e);
+	--vl-accent: var(--wp--preset--color--accent, #3858e9);
+	--vl-surface: var(--wp--preset--color--surface, #f6f7f7);
+
+	max-width: 720px;
+	margin: 2.25rem auto 0;
+	padding: 1.125rem 1.125rem 1rem;
+	text-align: left;
+	background: #fff;
+	border: 1px solid var(--vl-rule);
+	border-radius: 14px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(0, 0, 0, 0.18);
+}
+
+/* Top bar */
+.vl-prompt__bar {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 12px;
+}
+.vl-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	padding: 4px 11px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--vl-ink);
+	background: var(--vl-surface);
+	border: 1px solid var(--vl-rule);
+	border-radius: 999px;
+}
+.vl-pill__dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #22a06b;
+	box-shadow: 0 0 0 3px rgba(34, 160, 107, 0.18);
+}
+.vl-prompt__hint {
+	font-size: 12px;
+	color: var(--vl-muted);
+}
+
+/* Textarea */
+.vl-prompt__input {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	resize: vertical;
+	min-height: 64px;
+	padding: 4px 2px;
+	border: 0;
+	outline: none;
+	background: transparent;
+	color: var(--vl-ink);
+	font-family: inherit;
+	font-size: 1.0625rem;
+	line-height: 1.5;
+}
+.vl-prompt__input::placeholder { color: var(--vl-muted); }
+
+/* Suggestion chips */
+.vl-prompt__suggest {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 7px;
+	margin-top: 10px;
+}
+.vl-suggest__label {
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--vl-muted);
+	margin-right: 2px;
+}
+.vl-chip {
+	appearance: none;
+	cursor: pointer;
+	padding: 5px 11px;
+	font-size: 12.5px;
+	font-family: inherit;
+	color: var(--vl-ink);
+	background: #fff;
+	border: 1px solid var(--vl-rule);
+	border-radius: 999px;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+.vl-chip:hover { border-color: #b9bcc2; background: var(--vl-surface); }
+.vl-chip[aria-pressed="true"] {
+	border-color: var(--vl-ink);
+	background: var(--vl-ink);
+	color: #fff;
+}
+
+/* Footer row: tool selector + CTA */
+.vl-prompt__foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 14px;
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid var(--vl-rule);
+}
+.vl-tools { display: flex; align-items: center; gap: 10px; }
+.vl-tools__label {
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--vl-muted);
+}
+.vl-tool__mark { display: block; flex: none; }
+.vl-tool__name { display: block; }
+
+/* Dropdown */
+.vl-select { position: relative; }
+.vl-select__trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	min-width: 130px;
+	padding: 6px 10px 6px 9px;
+	font-family: inherit;
+	font-size: 12.5px;
+	font-weight: 550;
+	color: var(--vl-ink);
+	background: #fff;
+	border: 1px solid var(--vl-rule);
+	border-radius: 8px;
+	transition: border-color 0.15s ease, background 0.15s ease;
+}
+.vl-select__trigger:hover { border-color: #b9bcc2; background: var(--vl-surface); }
+.vl-select__current { display: inline-flex; align-items: center; gap: 7px; }
+.vl-select__chev {
+	margin-left: auto;
+	color: var(--vl-muted);
+	transition: transform 0.15s ease;
+}
+.vl-select[data-open] .vl-select__trigger { border-color: var(--vl-ink); }
+.vl-select[data-open] .vl-select__chev { transform: rotate(180deg); }
+
+.vl-select__menu {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 6px);
+	z-index: 20;
+	min-width: 170px;
+	margin: 0;
+	padding: 5px;
+	list-style: none;
+	background: #fff;
+	border: 1px solid var(--vl-rule);
+	border-radius: 10px;
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 34px -16px rgba(0, 0, 0, 0.28);
+}
+.vl-select__menu[hidden] { display: none; }
+.vl-select__option {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	cursor: pointer;
+	padding: 8px 10px;
+	font-size: 13px;
+	color: var(--vl-ink);
+	border-radius: 7px;
+	transition: background 0.12s ease;
+}
+.vl-select__option:hover,
+.vl-select__option:focus-visible { background: var(--vl-surface); outline: none; }
+.vl-select__option .vl-tool__mark { color: var(--vl-muted); }
+.vl-select__option.is-active { font-weight: 600; }
+.vl-select__option.is-active .vl-tool__mark { color: var(--vl-ink); }
+.vl-select__option.is-active::after {
+	content: "";
+	width: 14px;
+	height: 14px;
+	margin-left: auto;
+	background: var(--vl-accent);
+	-webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Primary CTA */
+.vl-cta {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	cursor: pointer;
+	padding: 10px 18px;
+	font-family: inherit;
+	font-size: 13.5px;
+	font-weight: 600;
+	color: #fff;
+	background: var(--vl-ink);
+	border: 1px solid var(--vl-ink);
+	border-radius: 8px;
+	transition: transform 0.05s ease, background 0.15s ease;
+}
+.vl-cta:hover { background: #000; }
+.vl-cta:active { transform: translateY(1px); }
+.vl-cta__arrow { transition: transform 0.15s ease; }
+.vl-cta:hover .vl-cta__arrow { transform: translateX(2px); }
+
+/* Status line */
+.vl-prompt__status {
+	margin: 10px 2px 0;
+	min-height: 1em;
+	font-size: 12px;
+	color: var(--vl-muted);
+}
+.vl-prompt__status:empty { display: none; }
+
+@media (max-width: 560px) {
+	.vl-prompt__foot { align-items: stretch; }
+	.vl-tools { justify-content: space-between; }
+	.vl-select { flex: 1; }
+	.vl-select__trigger { width: 100%; }
+	.vl-cta { justify-content: center; }
+}

@@ -1,0 +1,12 @@
+/*
+Theme Name: Vibe Launch
+Theme URI: https://github.com/Automattic/wp-skill
+Description: A minimalist single landing page that mimics the first fold of a vibe-coding app builder: a prompt box with an AI-agent selector. Clicking "Start building" opens a desktop AI agent (Claude, ChatGPT, Cursor, Codex) pre-loaded with your prompt plus the official WordPress skill (Automattic/wp-skill) as its build guide. WordPress-core minimalist aesthetic.
+Version: 1.0.0
+Requires at least: 6.5
+Requires PHP: 7.4
+Author: Vibe Launch
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: vibe-launch
+*/
