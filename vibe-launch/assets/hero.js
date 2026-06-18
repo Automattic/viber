@@ -1,18 +1,14 @@
-/* Vibe Launch — hero prompt deep-link.
+/* Vibe Launch — hero prompt.
  *
- * Clicking "Start building in <tool>" opens a desktop AI agent pre-loaded with:
- *   <the visitor's prompt>  +  an instruction to build it as a WordPress site,
- *   using the official WordPress skill (Automattic/wp-skill) as the build guide.
- *
- * The desktop app is opened via a custom URL scheme (claude://, chatgpt://)
- * when one is registered; otherwise we fall back to the web app. The full
- * prompt is also copied to the clipboard as a universal fallback.
+ * Clicking "Start building in <tool>" copies the visitor's prompt (wrapped with
+ * the official WordPress skill, Automattic/wp-skill, as the build guide) to the
+ * clipboard and opens a modal with step-by-step instructions for pasting it
+ * into the selected AI agent.
  */
 ( function () {
 	'use strict';
 
-	// Build context appended to the visitor's prompt. Kept compact — Claude
-	// truncates the ?q= query param around ~14k chars.
+	// Build context appended to the visitor's prompt before copying.
 	var WP_SKILL_CONTEXT = [
 		'',
 		'',
@@ -21,7 +17,7 @@
 		'https://github.com/Automattic/wp-skill',
 		'',
 		'Steps:',
-		'1. Install the skill into this project: clone the repo and symlink its `wordpress/` directory into your agent skills folder (e.g. `.claude/skills/wordpress`), so a new session loads it automatically.',
+		'1. Install/reference the skill: clone the repo; if your agent supports skills, symlink its `wordpress/` directory into your skills folder (e.g. `.claude/skills/wordpress`, `.codex/skills/`, `.agents/skills/`). Otherwise just follow it as a guide.',
 		'2. Follow the skill to spin up a local WordPress site with WordPress Playground (never Docker), via its `scripts/playground.sh` helper.',
 		'3. Build the request as a WordPress block theme: theme.json, templates, parts, and patterns with valid block markup.',
 		'4. Validate everything with the skill\'s two gates (validate-blocks.cjs, then editor-gate.mjs) before declaring it done.',
@@ -32,26 +28,93 @@
 
 	var TRUNC = 13500;
 
-	// How to open each agent. `desktop` is a custom URL scheme (tried first when
-	// present); `web` is the browser fallback. `clipboardOnly` tools just open
-	// their site — the prompt is already on the clipboard.
-	var TOOLS = {
-		Claude: {
-			desktop: function ( q ) { return 'claude://claude.ai/new?q=' + q; },
-			web: function ( q ) { return 'https://claude.ai/new?q=' + q; }
-		},
-		ChatGPT: {
-			web: function ( q ) { return 'https://chatgpt.com/?q=' + q; }
-		},
-		Cursor: {
-			web: function () { return 'https://www.cursor.com/'; },
-			clipboardOnly: true
-		},
-		Codex: {
-			desktop: function ( q ) { return 'chatgpt://codex?q=' + q; },
-			web: function ( q ) { return 'https://chatgpt.com/codex?q=' + q; }
-		}
+	// Per-agent paste instructions shown in the modal. `code` spans use backticks.
+	var INSTRUCTIONS = {
+		'Claude Code': [
+			'Open your terminal and create a project folder: `mkdir my-site && cd my-site`',
+			'Start Claude Code by running `claude` (install once: `npm i -g @anthropic-ai/claude-code`).',
+			'Paste the prompt and press Enter.'
+		],
+		'WordPress Studio': [
+			'Open WordPress Studio and add a new local site (get it at developer.wordpress.com/studio).',
+			'Open the Assistant tab for that site.',
+			'Paste the prompt into the Assistant and send.'
+		],
+		'Codex': [
+			'In a project folder, run `codex` (install: `npm i -g @openai/codex`) — or open chatgpt.com/codex.',
+			'Start a new task / session.',
+			'Paste the prompt and submit.'
+		],
+		'Cursor': [
+			'Open Cursor and open an empty folder as your workspace.',
+			'Open the Agent panel (%MOD%-I) or chat (%MOD%-L).',
+			'Paste the prompt and send.'
+		],
+		'Antigravity': [
+			'Open Google Antigravity and open or create a workspace folder.',
+			'Open the Agent panel (Agent Manager).',
+			'Paste the prompt and start the agent.'
+		],
+		'Windsurf': [
+			'Open Windsurf and open a folder as your workspace.',
+			'Open the Cascade panel (%MOD%-L).',
+			'Paste the prompt and send.'
+		],
+		'Gemini CLI': [
+			'Open your terminal in a project folder.',
+			'Run `gemini` (install: `npm i -g @google/gemini-cli`).',
+			'Paste the prompt and press Enter.'
+		],
+		'Open Code': [
+			'Open your terminal in a project folder.',
+			'Run `opencode` (install: `curl -fsSL https://opencode.ai/install | bash`).',
+			'Paste the prompt and press Enter.'
+		]
 	};
+
+	var DEFAULT_TOOL = 'Claude Code';
+
+	// Copy text to the clipboard, with a legacy execCommand fallback. Returns a
+	// promise resolving to true on success.
+	function legacyCopy( text ) {
+		try {
+			var ta = document.createElement( 'textarea' );
+			ta.value = text;
+			ta.setAttribute( 'readonly', '' );
+			ta.style.position = 'fixed';
+			ta.style.top = '-9999px';
+			document.body.appendChild( ta );
+			ta.select();
+			var ok = document.execCommand( 'copy' );
+			document.body.removeChild( ta );
+			return ok;
+		} catch ( e ) {
+			return false;
+		}
+	}
+	function copyText( text ) {
+		if ( navigator.clipboard && navigator.clipboard.writeText ) {
+			return navigator.clipboard.writeText( text ).then(
+				function () { return true; },
+				function () { return legacyCopy( text ); }
+			);
+		}
+		return Promise.resolve( legacyCopy( text ) );
+	}
+
+	// macOS uses ⌘; every other platform uses Ctrl. Detect once.
+	var IS_MAC = /mac/i.test(
+		( navigator.userAgentData && navigator.userAgentData.platform ) ||
+		navigator.platform || navigator.userAgent || ''
+	);
+	var MOD_KEY = IS_MAC ? '⌘' : 'Ctrl';
+
+	// Escape HTML, substitute the %MOD% key token, then render `code` spans.
+	function fmtStep( s ) {
+		var esc = s.replace( /&/g, '&amp;' ).replace( /</g, '&lt;' ).replace( />/g, '&gt;' );
+		esc = esc.replace( /%MOD%/g, MOD_KEY );
+		return esc.replace( /`([^`]+)`/g, '<code>$1</code>' );
+	}
 
 	function init( root ) {
 		var input = root.querySelector( '[data-prompt-input]' );
@@ -64,11 +127,19 @@
 		var menu = root.querySelector( '[data-select-menu]' );
 		var current = root.querySelector( '[data-select-current]' );
 		var options = Array.prototype.slice.call( root.querySelectorAll( '.vl-select__option' ) );
+		var modal = root.querySelector( '[data-modal]' );
+		var modalApp = root.querySelector( '[data-modal-app]' );
+		var modalSteps = root.querySelector( '[data-modal-steps]' );
+		var modalCopy = root.querySelector( '[data-modal-copy]' );
+		var modalDialog = modal && modal.querySelector( '.vl-modal__dialog' );
+		var closeEls = root.querySelectorAll( '[data-modal-close]' );
 		if ( ! input || ! cta ) {
 			return;
 		}
 
-		var activeTool = 'Claude';
+		var activeTool = DEFAULT_TOOL;
+		var lastPrompt = '';
+		var lastFocus = null;
 
 		function setStatus( msg ) {
 			if ( status ) {
@@ -94,7 +165,7 @@
 		} );
 		input.addEventListener( 'input', syncChips );
 
-		// Agent dropdown.
+		/* ---- Agent dropdown ---- */
 		function openMenu() {
 			if ( ! select || ! menu || ! trigger ) {
 				return;
@@ -123,7 +194,7 @@
 		}
 
 		function selectTool( opt ) {
-			activeTool = opt.getAttribute( 'data-tool' ) || 'Claude';
+			activeTool = opt.getAttribute( 'data-tool' ) || DEFAULT_TOOL;
 			options.forEach( function ( o ) {
 				var on = o === opt;
 				o.classList.toggle( 'is-active', on );
@@ -147,6 +218,11 @@
 					openMenu();
 				}
 			} );
+			trigger.addEventListener( 'keydown', function ( e ) {
+				if ( e.key === 'Escape' && isOpen() ) {
+					closeMenu( false );
+				}
+			} );
 		}
 
 		options.forEach( function ( opt, i ) {
@@ -155,7 +231,6 @@
 				selectTool( opt );
 				closeMenu( true );
 			} );
-			// Roving keyboard support within the listbox.
 			opt.addEventListener( 'keydown', function ( e ) {
 				if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
 					e.preventDefault();
@@ -180,14 +255,67 @@
 				closeMenu( false );
 			}
 		} );
-		if ( trigger ) {
-			trigger.addEventListener( 'keydown', function ( e ) {
-				if ( e.key === 'Escape' && isOpen() ) {
-					closeMenu( false );
-				}
+
+		/* ---- Instructions modal ---- */
+		function renderSteps( tool ) {
+			if ( ! modalSteps ) {
+				return;
+			}
+			modalSteps.innerHTML = '';
+			( INSTRUCTIONS[ tool ] || [] ).forEach( function ( s ) {
+				var li = document.createElement( 'li' );
+				li.innerHTML = fmtStep( s );
+				modalSteps.appendChild( li );
+			} );
+		}
+		function openModal() {
+			if ( ! modal ) {
+				return;
+			}
+			if ( modalApp ) {
+				modalApp.textContent = activeTool;
+			}
+			renderSteps( activeTool );
+			lastFocus = document.activeElement;
+			modal.hidden = false;
+			document.body.style.overflow = 'hidden';
+			if ( modalDialog ) {
+				modalDialog.focus();
+			}
+		}
+		function closeModal() {
+			if ( ! modal || modal.hidden ) {
+				return;
+			}
+			modal.hidden = true;
+			document.body.style.overflow = '';
+			if ( lastFocus && lastFocus.focus ) {
+				lastFocus.focus();
+			}
+		}
+
+		Array.prototype.forEach.call( closeEls, function ( el ) {
+			el.addEventListener( 'click', closeModal );
+		} );
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( e.key === 'Escape' && modal && ! modal.hidden ) {
+				closeModal();
+			}
+		} );
+		if ( modalCopy ) {
+			modalCopy.addEventListener( 'click', function () {
+				copyText( lastPrompt ).then( function () {
+					var orig = modalCopy.getAttribute( 'data-label' ) || modalCopy.textContent;
+					modalCopy.setAttribute( 'data-label', orig );
+					modalCopy.textContent = 'Copied!';
+					window.setTimeout( function () {
+						modalCopy.textContent = orig;
+					}, 1500 );
+				} );
 			} );
 		}
 
+		/* ---- Primary action: copy + show instructions ---- */
 		cta.addEventListener( 'click', function () {
 			var fallback = chips[ 0 ] && chips[ 0 ].getAttribute( 'data-prompt-text' );
 			var userPrompt = ( input.value.trim() || fallback || '' ).trim();
@@ -196,39 +324,11 @@
 				setStatus( 'Describe what you want to build first.' );
 				return;
 			}
-
-			var fullPrompt = ( userPrompt + WP_SKILL_CONTEXT ).slice( 0, TRUNC );
-			var encoded = encodeURIComponent( fullPrompt );
-			var tool = TOOLS[ activeTool ] || TOOLS.Claude;
-
-			// Universal fallback: the full prompt is always on the clipboard.
-			if ( navigator.clipboard && navigator.clipboard.writeText ) {
-				navigator.clipboard.writeText( fullPrompt ).catch( function () {} );
-			}
-
-			if ( tool.clipboardOnly ) {
-				setStatus( 'Prompt copied — paste it into ' + activeTool + '.' );
-				window.open( tool.web(), '_blank', 'noopener,noreferrer' );
-				return;
-			}
-
-			var webUrl = tool.web( encoded );
-
-			if ( tool.desktop ) {
-				// Best-effort: try the desktop scheme. If no handler is
-				// registered the browser quietly no-ops, so we open the web
-				// app shortly after so the visitor is never stranded.
-				setStatus( 'Opening ' + activeTool + '… (prompt also copied to your clipboard)' );
-				try {
-					window.location.href = tool.desktop( encoded );
-				} catch ( e ) {}
-				window.setTimeout( function () {
-					window.open( webUrl, '_blank', 'noopener,noreferrer' );
-				}, 600 );
-			} else {
-				setStatus( 'Opening ' + activeTool + '… (prompt also copied to your clipboard)' );
-				window.open( webUrl, '_blank', 'noopener,noreferrer' );
-			}
+			lastPrompt = ( userPrompt + WP_SKILL_CONTEXT ).slice( 0, TRUNC );
+			copyText( lastPrompt ).then( function ( ok ) {
+				setStatus( ok ? 'Prompt copied to your clipboard.' : '' );
+				openModal();
+			} );
 		} );
 
 		syncChips();
