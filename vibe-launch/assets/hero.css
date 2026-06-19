@@ -13,52 +13,60 @@
 	flex: 1 0 auto;
 }
 
-.vl-prompt {
+/* Wapuu mascot peeking over the top-left of the box */
+.vl-prompt-wrap {
+	/* Palette vars live on the wrapper so both the card and the chips below it
+	   (which are siblings of .vl-prompt, not descendants) can read them. */
 	--vl-rule: var(--wp--preset--color--rule, #e0e0e0);
 	--vl-muted: var(--wp--preset--color--muted, #757575);
 	--vl-ink: var(--wp--preset--color--contrast, #1e1e1e);
 	--vl-accent: var(--wp--preset--color--accent, #3858e9);
 	--vl-surface: var(--wp--preset--color--surface, #f6f7f7);
 
+	position: relative;
 	max-width: 720px;
-	margin: 2.25rem auto 0;
+	margin-left: auto;
+	margin-right: auto;
+}
+/* Doubled class beats WP's `:root :where(.is-layout-flow) > * + *` block-gap
+   rule (specificity 0,1,0), so the Wapuu gets real clearance above the box. */
+.vl-prompt-wrap.vl-prompt-wrap {
+	margin-top: 7rem;
+}
+/* Four Wapuus distributed across the box width, peeking over the top. */
+.vl-wapuus {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 100%;
+	z-index: 0;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 0;
+	margin-bottom: -38px;
+	pointer-events: none;
+}
+.vl-wapuu {
+	width: auto;
+	height: 116px;
+	max-width: 124px;
+	opacity: 1;
+	transition: opacity 0.4s ease;
+}
+.vl-wapuu.is-fading { opacity: 0; }
+
+.vl-prompt {
+	max-width: 720px;
+	margin: 0 auto;
 	padding: 1.125rem 1.125rem 1rem;
 	text-align: left;
+	position: relative;
+	z-index: 1;
 	background: #fff;
 	border: 1px solid var(--vl-rule);
 	border-radius: 14px;
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 32px -18px rgba(0, 0, 0, 0.18);
-}
-
-/* Top bar */
-.vl-prompt__bar {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin-bottom: 12px;
-}
-.vl-pill {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	padding: 4px 11px;
-	font-size: 12px;
-	font-weight: 600;
-	color: var(--vl-ink);
-	background: var(--vl-surface);
-	border: 1px solid var(--vl-rule);
-	border-radius: 999px;
-}
-.vl-pill__dot {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: #22a06b;
-	box-shadow: 0 0 0 3px rgba(34, 160, 107, 0.18);
-}
-.vl-prompt__hint {
-	font-size: 12px;
-	color: var(--vl-muted);
 }
 
 /* Textarea */
@@ -79,13 +87,14 @@
 }
 .vl-prompt__input::placeholder { color: var(--vl-muted); }
 
-/* Suggestion chips */
+/* Suggestion chips — sit below the prompt card, centered */
 .vl-prompt__suggest {
 	display: flex;
 	align-items: center;
+	justify-content: center;
 	flex-wrap: wrap;
 	gap: 7px;
-	margin-top: 10px;
+	margin-top: 16px;
 }
 .vl-suggest__label {
 	font-size: 11px;
@@ -122,7 +131,7 @@
 	flex-wrap: wrap;
 	gap: 14px;
 	margin-top: 14px;
-	padding-top: 14px;
+	padding-top: 22px;
 	border-top: 1px solid var(--vl-rule);
 }
 .vl-tools { display: flex; align-items: center; gap: 10px; }
@@ -389,4 +398,7 @@
 	.vl-select { flex: 1; }
 	.vl-select__trigger { width: 100%; }
 	.vl-cta { justify-content: center; }
+	.vl-wapuus { padding: 0 8px; margin-bottom: -26px; }
+	.vl-wapuu { height: 74px; max-width: 80px; }
+	.vl-prompt-wrap.vl-prompt-wrap { margin-top: 5rem; }
 }

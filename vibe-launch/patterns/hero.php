@@ -17,26 +17,23 @@
 <!-- /wp:heading -->
 
 <!-- wp:paragraph {"align":"center","style":{"spacing":{"margin":{"top":"var:preset|spacing|30"}},"typography":{"fontSize":"1.0625rem","lineHeight":"1.55"}},"textColor":"muted"} -->
-<p class="has-text-align-center has-muted-color has-text-color" style="margin-top:var(--wp--preset--spacing--30);font-size:1.0625rem;line-height:1.55">Type what you want and pick your agent. We copy your prompt — wrapped with the official <a href="https://github.com/Automattic/wp-skill">WordPress skill</a> as its build guide — so you can paste it straight into your AI tool.</p>
+<p class="has-text-align-center has-muted-color has-text-color" style="margin-top:var(--wp--preset--spacing--30);font-size:1.0625rem;line-height:1.55">Type what you want and pick your agent. We copy your prompt — wrapped with the official <a href="https://github.com/Automattic/wp-skill">WordPress skill</a> as its build guide — so you can paste it straight into your AI tool. What do you want to ship?</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:html -->
-<div class="vl-prompt" data-hero-prompt>
-	<div class="vl-prompt__bar">
-		<span class="vl-pill"><span class="vl-pill__dot"></span> New build</span>
-		<span class="vl-prompt__hint">· what do you want to ship?</span>
-	</div>
-
-	<textarea class="vl-prompt__input" data-prompt-input rows="3" spellcheck="false" aria-label="Describe what you want to build">A recipe blog with a homepage, a filterable recipes archive, and a newsletter signup form</textarea>
-
-	<div class="vl-prompt__suggest">
-		<span class="vl-suggest__label">Start with</span>
-		<button type="button" class="vl-chip" data-prompt-text="A recipe blog with a homepage, a filterable recipes archive, and a newsletter signup form" aria-pressed="true">Recipe blog</button>
-		<button type="button" class="vl-chip" data-prompt-text="A photography portfolio with a masonry gallery, an about page, and a contact form" aria-pressed="false">Portfolio</button>
-		<button type="button" class="vl-chip" data-prompt-text="A landing page for my bakery with the menu, opening hours, and a map" aria-pressed="false">Local business</button>
-		<button type="button" class="vl-chip" data-prompt-text="A members area where visitors log in to see gated tutorials and track their progress" aria-pressed="false">Membership</button>
-		<button type="button" class="vl-chip" data-prompt-text="An event site with a schedule, speaker bios, and an RSVP form" aria-pressed="false">Event site</button>
-	</div>
+<div class="vl-prompt-wrap" data-hero-prompt>
+<?php
+$vl_wapuus = function_exists( 'vibe_launch_wapuus' ) ? vibe_launch_wapuus() : array();
+shuffle( $vl_wapuus );
+$vl_initial = array_slice( $vl_wapuus, 0, 4 );
+?>
+<div class="vl-wapuus" aria-hidden="true">
+<?php foreach ( $vl_initial as $vl_src ) : ?>
+<img class="vl-wapuu" data-wapuu src="<?php echo esc_url( $vl_src ); ?>" alt="" decoding="async">
+<?php endforeach; ?>
+</div>
+<div class="vl-prompt">
+	<textarea class="vl-prompt__input" data-prompt-input rows="3" spellcheck="false" aria-label="What do you want to ship?">A recipe blog with a homepage, a filterable recipes archive, and a newsletter signup form</textarea>
 
 	<div class="vl-prompt__foot">
 		<div class="vl-tools">
@@ -107,6 +104,16 @@
 			</div>
 		</div>
 	</div>
+</div>
+
+<div class="vl-prompt__suggest">
+	<span class="vl-suggest__label">Start with</span>
+	<button type="button" class="vl-chip" data-prompt-text="A recipe blog with a homepage, a filterable recipes archive, and a newsletter signup form" aria-pressed="true">Recipe blog</button>
+	<button type="button" class="vl-chip" data-prompt-text="A photography portfolio with a masonry gallery, an about page, and a contact form" aria-pressed="false">Portfolio</button>
+	<button type="button" class="vl-chip" data-prompt-text="A landing page for my bakery with the menu, opening hours, and a map" aria-pressed="false">Local business</button>
+	<button type="button" class="vl-chip" data-prompt-text="A members area where visitors log in to see gated tutorials and track their progress" aria-pressed="false">Membership</button>
+	<button type="button" class="vl-chip" data-prompt-text="An event site with a schedule, speaker bios, and an RSVP form" aria-pressed="false">Event site</button>
+</div>
 </div>
 <!-- /wp:html -->
 

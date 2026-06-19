@@ -332,6 +332,44 @@
 		} );
 
 		syncChips();
+		initWapuu( root );
+	}
+
+	/* ---- Rotating Wapuu mascots: swap one slot every 3 seconds ---- */
+	function initWapuu( root ) {
+		var imgs = Array.prototype.slice.call( root.querySelectorAll( '[data-wapuu]' ) );
+		var list = ( window.vibeLaunchData && window.vibeLaunchData.wapuus ) || [];
+		// Need at least one spare beyond the visible slots to swap without dupes.
+		if ( imgs.length < 2 || list.length <= imgs.length ) {
+			return;
+		}
+
+		var ROTATE_MS = 3000;
+		// Track which list index each slot is currently showing.
+		var shown = imgs.map( function ( img ) {
+			return list.indexOf( img.getAttribute( 'src' ) );
+		} );
+
+		window.setInterval( function () {
+			var slot = Math.floor( Math.random() * imgs.length );
+			// Pick an image not currently shown in any slot.
+			var i;
+			do {
+				i = Math.floor( Math.random() * list.length );
+			} while ( shown.indexOf( i ) !== -1 );
+
+			var img = imgs[ slot ];
+			var pre = new Image();
+			pre.onload = function () {
+				img.classList.add( 'is-fading' );
+				window.setTimeout( function () {
+					img.src = list[ i ];
+					shown[ slot ] = i;
+					img.classList.remove( 'is-fading' );
+				}, 400 );
+			};
+			pre.src = list[ i ];
+		}, ROTATE_MS );
 	}
 
 	function boot() {

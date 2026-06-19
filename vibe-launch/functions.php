@@ -45,7 +45,37 @@ if ( ! function_exists( 'vibe_launch_assets' ) ) {
 				file_exists( $js_path ) ? (string) filemtime( $js_path ) : '1.0.0',
 				true
 			);
+			wp_localize_script(
+				'vibe-launch-hero',
+				'vibeLaunchData',
+				array( 'wapuus' => vibe_launch_wapuus() )
+			);
 		}
 	}
 }
 add_action( 'enqueue_block_assets', 'vibe_launch_assets' );
+
+if ( ! function_exists( 'vibe_launch_wapuus' ) ) {
+	/**
+	 * URLs of the bundled Wapuu images the hero rotates through. Reads whatever
+	 * PNGs live in assets/wapuus/, so dropping a new file in adds it to the mix.
+	 *
+	 * Wapuu is the WordPress project mascot; these are community designs from
+	 * wapuu.studio, bundled with the theme.
+	 *
+	 * @return string[] Absolute image URLs.
+	 */
+	function vibe_launch_wapuus() {
+		$files = glob( get_theme_file_path( 'assets/wapuus' ) . '/*.png' );
+		if ( ! $files ) {
+			return array();
+		}
+		sort( $files );
+		return array_map(
+			static function ( $file ) {
+				return get_theme_file_uri( 'assets/wapuus/' . basename( $file ) );
+			},
+			$files
+		);
+	}
+}
