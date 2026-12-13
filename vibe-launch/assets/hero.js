@@ -36,7 +36,7 @@
 			'Paste the prompt and press Enter.'
 		],
 		'WordPress Studio': [
-			'Open WordPress Studio and add a new local site (get it at developer.wordpress.com/studio).',
+			'Open WordPress Studio and add a new local site (get it at wordpress.studio).',
 			'Open the Assistant tab for that site.',
 			'Paste the prompt into the Assistant and send.'
 		],
